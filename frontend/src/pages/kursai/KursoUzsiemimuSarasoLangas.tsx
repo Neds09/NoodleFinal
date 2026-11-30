@@ -1,0 +1,156 @@
+// Langas: Kurso užsiėmimų sąrašo langas
+// Tai testų ir užduočių „centras“: studentas čia patenka per Kurso aprašo langą, dėstytojas – per Mano kursų sąrašą.
+// Panaudojimo atvejai: Įkelti mokomąją medžiagą,
+//                      Sukurti / Redaguoti / Šalinti / Pateikti / Įvertinti užduotį
+// Navigacija: → Medžiagos įkėlimo (pasirinkto užsiėmimo), Testo kūrimo, Testo redagavimo, Testo, Testo rezultatų, Užduoties, Užduoties kūrimo,
+//               Užduoties redagavimo, Pateiktų sprendimų sąrašo langai, → Šalinimo patvirtinimo langas (dialogas)
+
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Download, Eye, Plus, Upload } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Kraunama, Page, Pranesimas, TikRolems } from "@/components/Layout";
+import { Button } from "@/components/ui/button";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SalinimoPatvirtinimoLangas } from "@/pages/bendri/SalinimoPatvirtinimoLangas";
+import { api, atsisiusti, gautiRakta } from "@/lib/api";
+import { useDuomenys } from "@/lib/naudok";
+
+interface Salinimas {
+  kelias: string; // API adresas, pvz. /testai/3
+  pavadinimas: string;
+  ispejimas?: string;
+}
+
+export function KursoUzsiemimuSarasoLangas() {
+  return (
+    <TikRolems min="Studentas">
+      <Uzsiemimai />
+    </TikRolems>
+  );
+}
+
+function Uzsiemimai() {
+  const { id } = useParams();
+  const { duomenys, klaida: krovimoKlaida, perkrauti } = useDuomenys(`/kursai/${id}/uzsiemimai`);
+  const [salinimas, setSalinimas] = useState<Salinimas | null>(null);
+  const [pranesimas, setPranesimas] = useState("");
+  const [klaida, setKlaida] = useState("");
+  // Tekstinė medžiaga (.txt, .md) rodoma tiesiai lange
+  const [tekstas, setTekstas] = useState<{ pavadinimas: string; turinys: string } | null>(null);
+  const [naujoPavadinimas, setNaujoPavadinimas] = useState("");
+
+  if (!duomenys) return <Kraunama klaida={krovimoKlaida} />;
+
+  // Studento vaizdas – kurso dalyviui (taip pat dėstytojui ar administratoriui, užsiregistravusiam į kursą)
+  const yraSavininkas = duomenys.savininkas; // kurso dėstytojas
+  const kelias = `/kursai/${id}`; // visų nuorodų pradžia
+
+  async function patvirtintiSalinima() {
+    if (!salinimas) return;
+    const atsakas = await api(salinimas.kelias, "DELETE");
+    setPranesimas(atsakas.pranesimas);
+    perkrauti();
+  }
+
+  async function pridetiUzsiemima() {
+    setKlaida("");
+    setPranesimas("");
+    try {
+      const atsakas = await api(`/kursai/${id}/uzsiemimai`, "POST", { pavadinimas: naujoPavadinimas });
+      setNaujoPavadinimas("");
+      setPranesimas(atsakas.pranesimas);
+      perkrauti();
+    } catch (e) {
+      setKlaida((e as Error).message);
+    }
+  }
+
+  async function perziuretiTeksta(uzsiemimoId: number, failas: string) {
+    setKlaida("");
+    try {
+      const atsakas = await fetch(`/api/uzsiemimai/${uzsiemimoId}/medziaga`, { headers: { Authorization: `Bearer ${gautiRakta()}` } });
+      if (!atsakas.ok) throw new Error("Nepavyko atidaryti medžiagos");
+      setTekstas({ pavadinimas: failas, turinys: await atsakas.text() });
+    } catch (e) {
+      setKlaida((e as Error).message);
+    }
+  }
+
+  async function atsisiustiMedziaga(uzsiemimoId: number, failas: string) {
+    setKlaida("");
+    try {
+      await atsisiusti(`/uzsiemimai/${uzsiemimoId}/medziaga`, failas);
+    } catch (e) {
+      setKlaida((e as Error).message);
+    }
+  }
+
+  return (
+    <Page
+      langas="Kurso užsiėmimų sąrašo langas"
+      title={duomenys.kursas.pavadinimas}
+      subtitle="Užsiėmimai, mokomoji medžiaga, testai ir užduotys."
+    >
+      <Pranesimas klaida={klaida} sekme={pranesimas} />
+
+      {duomenys.uzsiemimai.map((u: any) => (
+        <Card key={u.id_uzsiemimas}>
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
+            <CardTitle className="text-base">{u.eiles_numeris}. {u.pavadinimas}</CardTitle>
+            {yraSavininkas && (
+              <div className="flex flex-wrap gap-1">
+                <Button size="sm" variant="ghost" asChild><Link to={`${kelias}/medziaga?uzsiemimas=${u.id_uzsiemimas}`}><Upload /> Medžiaga</Link></Button>
+              </div>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {/* Mokomoji medžiaga */}
+            {u.medziaga ? (
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => atsisiustiMedziaga(u.id_uzsiemimas, u.medziaga)} className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 hover:bg-accent">
+                  <Download className="h-3.5 w-3.5" /> {u.medziaga}
+                </button>
+                {/\.(txt|md)$/i.test(u.medziaga) && (
+                  <Button size="sm" variant="ghost" onClick={() => perziuretiTeksta(u.id_uzsiemimas, u.medziaga)}><Eye /> Skaityti</Button>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">Mokomoji medžiaga neįkelta</p>
+            )}
+
+          </CardContent>
+        </Card>
+      ))}
+
+      {/* Naujo užsiėmimo kūrimas (kurso dėstytojui) */}
+      {yraSavininkas && (
+        <Card className="max-w-xl">
+          <CardContent className="flex gap-2 pt-5">
+            <Input id="naujas-uzsiemimas" value={naujoPavadinimas} placeholder="Naujo užsiėmimo pavadinimas, pvz. Funkcijos" onChange={(e) => setNaujoPavadinimas(e.target.value)} />
+            <Button variant="outline" onClick={pridetiUzsiemima}><Plus /> Pridėti užsiėmimą</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {tekstas && (
+        <Card>
+          <CardHeader className="flex-row items-center justify-between space-y-0">
+            <CardTitle className="text-base">{tekstas.pavadinimas}</CardTitle>
+            <Button size="sm" variant="ghost" onClick={() => setTekstas(null)}>Uždaryti</Button>
+          </CardHeader>
+          <CardContent><pre className="whitespace-pre-wrap text-sm">{tekstas.turinys}</pre></CardContent>
+        </Card>
+      )}
+
+      <SalinimoPatvirtinimoLangas
+        atidarytas={salinimas !== null}
+        uzdaryti={() => setSalinimas(null)}
+        kaSalinama={salinimas?.pavadinimas ?? ""}
+        ispejimas={salinimas?.ispejimas}
+        patvirtinti={patvirtintiSalinima}
+      />
+    </Page>
+  );
+}

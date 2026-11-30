@@ -1,0 +1,40 @@
+// Programos modulis: čia surenkami visi modeliai, valdikliai ir sąsajos (MVC)
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { TeisiuSargas } from './bendra/teises';
+import { VISI_MODELIAI } from './modeliai';
+import { KursuValdiklis } from './valdikliai/kursu.valdiklis';
+import { ProfiliuValdiklis } from './valdikliai/profiliu.valdiklis';
+import { UzsiemimuValdiklis } from './valdikliai/uzsiemimu.valdiklis';
+
+@Module({
+  imports: [
+    TypeOrmModule.forRoot({
+      type: 'postgres',
+      host: process.env.DB_HOST ?? 'localhost',
+      port: Number(process.env.DB_PORT ?? 5432),
+      username: process.env.DB_USER ?? 'postgres',
+      password: process.env.DB_PASSWORD ?? 'postgres',
+      database: process.env.DB_NAME ?? 'noodle',
+      entities: VISI_MODELIAI,
+      synchronize: true, // lentelės sukuriamos pagal modelius
+    }),
+    JwtModule.register({
+      global: true,
+      secret: process.env.JWT_SECRET ?? 'noodle-slaptas-raktas',
+      signOptions: { expiresIn: '12h' },
+    }),
+  ],
+  controllers: [
+    ProfiliuValdiklis,
+    KursuValdiklis,
+    UzsiemimuValdiklis,
+  ],
+  providers: [
+    // Prisijungimo ir teisių tikrinimas visiems valdikliams
+    { provide: APP_GUARD, useClass: TeisiuSargas },
+  ],
+})
+export class AppModule {}
