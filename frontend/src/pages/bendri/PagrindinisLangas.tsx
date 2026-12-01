@@ -4,7 +4,7 @@
 //             Pažangos, Lyderių lentelės, Profilio, Mano kursų sąrašo, Administravimo langai
 // Rodomi meniu punktai priklauso nuo prisijungusio naudotojo rolės (rolės hierarchinės).
 
-import { BookOpen, GraduationCap, LogOut } from "lucide-react";
+import { BookOpen, GraduationCap, LogIn, LogOut, UserPlus, UserRound } from "lucide-react";
 import { MenuTile, Page } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { turiTeises, usePrisijungimas } from "@/lib/prisijungimas";
@@ -24,6 +24,8 @@ export function PagrindinisLangas() {
       actions={!yraSvecias && <Button variant="outline" onClick={atsijungti}><LogOut /> Atsijungti</Button>}
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {yraSvecias && <MenuTile to="/prisijungti" icon={<LogIn />} title="Prisijungti" text="Prisijunkite prie savo paskyros" />}
+        {yraSvecias && <MenuTile to="/registruotis" icon={<UserPlus />} title="Registruotis" text="Susikurkite naują paskyrą" />}
 
         <MenuTile to="/kursai" icon={<BookOpen />} title="Kursų katalogas" text="Peržiūrėkite ir filtruokite kursus" />
 
@@ -32,6 +34,7 @@ export function PagrindinisLangas() {
             text={turiTeises(role, "Dėstytojas") ? "Sukurti kursai ir kursai, į kuriuos užsiregistravote" : "Kursai, į kuriuos užsiregistravote"} />
         )}
 
+        {!yraSvecias && <MenuTile to="/profilis" icon={<UserRound />} title="Mano profilis" text="Asmeninė informacija" />}
       </div>
     </Page>
   );

@@ -8,6 +8,13 @@ import { PrisijungimoTiekejas } from "@/lib/prisijungimas";
 
 // Bendri langai
 import { PagrindinisLangas } from "@/pages/bendri/PagrindinisLangas";
+import { PrisijungimoLangas } from "@/pages/bendri/PrisijungimoLangas";
+import { RegistracijosLangas } from "@/pages/bendri/RegistracijosLangas";
+import { KodoIvedimoLangas } from "@/pages/bendri/KodoIvedimoLangas";
+// Naudotojų posistemė
+import { ProfilioLangas } from "@/pages/naudotojai/ProfilioLangas";
+import { ProfilioRedagavimoLangas } from "@/pages/naudotojai/ProfilioRedagavimoLangas";
+import { NaudotojuSarasoLangas } from "@/pages/naudotojai/NaudotojuSarasoLangas";
 // Kursų posistemė
 import { KursuSarasoLangas } from "@/pages/kursai/KursuSarasoLangas";
 import { KursoAprasoLangas } from "@/pages/kursai/KursoAprasoLangas";
@@ -29,6 +36,15 @@ export default function App() {
           <Route element={<Layout />}>
             {/* Bendri */}
             <Route path="/" element={<PagrindinisLangas />} />
+            <Route path="/prisijungti" element={<PrisijungimoLangas />} />
+            <Route path="/registruotis" element={<RegistracijosLangas />} />
+            <Route path="/kodas" element={<KodoIvedimoLangas />} />
+
+            {/* Naudotojų posistemė */}
+            <Route path="/profilis" element={<ProfilioLangas />} />
+            <Route path="/naudotojai/:id" element={<ProfilioLangas />} />
+            <Route path="/profilis/redaguoti" element={<ProfilioRedagavimoLangas />} />
+            <Route path="/admin/naudotojai" element={<NaudotojuSarasoLangas />} />
 
             {/* Kursų posistemė */}
             <Route path="/kursai" element={<KursuSarasoLangas />} />
