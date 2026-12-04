@@ -10,7 +10,7 @@ import { DataSource } from 'typeorm';
 import { FAILU_APLANKAS, issaugotiFaila, MAKSIMALUS_DYDIS, pradinisPavadinimas } from '../bendra/failai';
 import { kursoIdPagalUzsiemima, tikrintiPrieiga, tikrintiSavininka } from '../bendra/prieiga';
 import { Naudotojas, PrisijungesNaudotojas, Role } from '../bendra/teises';
-import { Uzsiemimas } from '../modeliai';
+import { Sprendimas, Uzsiemimas } from '../modeliai';
 
 // Vaizdo įrašai, dokumentai, pateiktys, tekstinis turinys (.txt, .md rodomi tiesiai lange), paveikslėliai, archyvai
 const MEDZIAGOS_PLETINIAI = ['.mp4', '.webm', '.pdf', '.docx', '.pptx', '.xlsx', '.txt', '.md', '.png', '.jpg', '.zip'];
@@ -28,14 +28,30 @@ export class UzsiemimuValdiklis {
     const { kursas, savininkas, studentoVaizdas } = await tikrintiPrieiga(this.db, id, as);
     const uzsiemimai = await this.db.getRepository(Uzsiemimas).find({
       where: { fk_kursas: id },
-      order: { eiles_numeris: 'ASC' },
+      relations: ['uzduotys'],
+      order: { eiles_numeris: 'ASC', uzduotys: { id_uzduotis: 'ASC' } },
     });
 
     const rezultatas = [];
     for (const u of uzsiemimai) {
       const testai: any[] = []; // testai – Testų posistemė
 
-      const uzduotys: any[] = []; // užduotys – Užduočių posistemė
+      const uzduotys = [];
+      for (const z of u.uzduotys) {
+        const irasas: any = {
+          id_uzduotis: z.id_uzduotis, pavadinimas: z.pavadinimas, uzdarymo_data: z.uzdarymo_data, maksimalus_ivertinimas: z.maksimalus_ivertinimas,
+        };
+        if (studentoVaizdas) {
+          const sprendimas = await this.db.getRepository(Sprendimas).findOne({
+            where: { fk_uzduotis: z.id_uzduotis, fk_studentas: as.id }, relations: ['sprendimoBusena'],
+          });
+          irasas.manoBusena = sprendimas?.sprendimoBusena.name ?? null;
+          irasas.manoIvertinimas = sprendimas?.ivertinimas ?? null;
+        } else {
+          irasas.sprendimuSkaicius = await this.db.getRepository(Sprendimas).countBy({ fk_uzduotis: z.id_uzduotis });
+        }
+        uzduotys.push(irasas);
+      }
 
       rezultatas.push({
         id_uzsiemimas: u.id_uzsiemimas,

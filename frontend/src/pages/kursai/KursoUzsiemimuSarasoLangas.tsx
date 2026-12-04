@@ -7,14 +7,14 @@
 
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Download, Eye, Plus, Upload } from "lucide-react";
+import { ClipboardList, Download, Eye, Pencil, Plus, Trash2, Upload, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Kraunama, Page, Pranesimas, TikRolems } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
-
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SalinimoPatvirtinimoLangas } from "@/pages/bendri/SalinimoPatvirtinimoLangas";
-import { api, atsisiusti, gautiRakta } from "@/lib/api";
+import { api, atsisiusti, data, gautiRakta } from "@/lib/api";
 import { useDuomenys } from "@/lib/naudok";
 
 interface Salinimas {
@@ -44,6 +44,7 @@ function Uzsiemimai() {
   if (!duomenys) return <Kraunama klaida={krovimoKlaida} />;
 
   // Studento vaizdas – kurso dalyviui (taip pat dėstytojui ar administratoriui, užsiregistravusiam į kursą)
+  const yraStudentas = duomenys.studentoVaizdas;
   const yraSavininkas = duomenys.savininkas; // kurso dėstytojas
   const kelias = `/kursai/${id}`; // visų nuorodų pradžia
 
@@ -102,6 +103,7 @@ function Uzsiemimai() {
             {yraSavininkas && (
               <div className="flex flex-wrap gap-1">
                 <Button size="sm" variant="ghost" asChild><Link to={`${kelias}/medziaga?uzsiemimas=${u.id_uzsiemimas}`}><Upload /> Medžiaga</Link></Button>
+                <Button size="sm" variant="ghost" asChild><Link to={`${kelias}/uzduotys/nauja?uzsiemimas=${u.id_uzsiemimas}`}><Plus /> Užduotis</Link></Button>
               </div>
             )}
           </CardHeader>
@@ -120,6 +122,34 @@ function Uzsiemimai() {
               <p className="text-xs text-muted-foreground">Mokomoji medžiaga neįkelta</p>
             )}
 
+            {/* Užduotys */}
+            {u.uzduotys.map((z: any) => (
+              <div key={z.id_uzduotis} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ClipboardList className="h-4 w-4 text-primary" />
+                  <b>{z.pavadinimas}</b>
+                  <span className="text-muted-foreground">· terminas {data(z.uzdarymo_data)}</span>
+                  {yraStudentas && z.manoBusena && <Badge variant={z.manoBusena === "Įvertinta" ? "success" : "warning"}>{z.manoBusena}{z.manoIvertinimas !== null ? `: ${z.manoIvertinimas}` : ""}</Badge>}
+                  {!yraStudentas && <Badge variant="secondary">sprendimų: {z.sprendimuSkaicius}</Badge>}
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {yraStudentas && <Button size="sm" asChild><Link to={`${kelias}/uzduotys/${z.id_uzduotis}`}>Atidaryti užduotį</Link></Button>}
+                  {yraSavininkas && (
+                    <>
+                      <Button size="sm" variant="outline" asChild><Link to={`${kelias}/uzduotys/${z.id_uzduotis}/sprendimai`}><Users /> Sprendimai</Link></Button>
+                      <Button size="sm" variant="outline" asChild><Link to={`${kelias}/uzduotys/${z.id_uzduotis}/redaguoti`}><Pencil /> Redaguoti</Link></Button>
+                      <Button size="sm" variant="outline" onClick={() => setSalinimas({
+                        kelias: `/uzduotys/${z.id_uzduotis}`,
+                        pavadinimas: `užduotis „${z.pavadinimas}“`,
+                        ispejimas: z.sprendimuSkaicius > 0 ? "Užduočiai jau pateikta sprendimų – sistema neleis jos pašalinti." : undefined,
+                      })}><Trash2 /> Šalinti</Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {u.testai.length === 0 && u.uzduotys.length === 0 && <p className="text-xs text-muted-foreground">Testų ir užduočių nėra</p>}
           </CardContent>
         </Card>
       ))}

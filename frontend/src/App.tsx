@@ -24,6 +24,12 @@ import { KursoRedagavimoLangas } from "@/pages/kursai/KursoRedagavimoLangas";
 import { KursoUzsiemimuSarasoLangas } from "@/pages/kursai/KursoUzsiemimuSarasoLangas";
 import { MedziagosIkelimoLangas } from "@/pages/kursai/MedziagosIkelimoLangas";
 import { LaukianciuKursuSarasoLangas } from "@/pages/kursai/LaukianciuKursuSarasoLangas";
+// Užduočių posistemė
+import { UzduotiesLangas } from "@/pages/uzduotys/UzduotiesLangas";
+import { UzduotiesKurimoLangas } from "@/pages/uzduotys/UzduotiesKurimoLangas";
+import { UzduotiesRedagavimoLangas } from "@/pages/uzduotys/UzduotiesRedagavimoLangas";
+import { PateiktuSprendimuSarasoLangas } from "@/pages/uzduotys/PateiktuSprendimuSarasoLangas";
+import { SprendimoVertinimoLangas } from "@/pages/uzduotys/SprendimoVertinimoLangas";
 
 // HashRouter – adresai su #, todėl serveriui nereikia atskirų taisyklių kiekvienam langui
 const Router = HashRouter;
@@ -55,6 +61,13 @@ export default function App() {
             <Route path="/kursai/:id/uzsiemimai" element={<KursoUzsiemimuSarasoLangas />} />
             <Route path="/kursai/:id/medziaga" element={<MedziagosIkelimoLangas />} />
             <Route path="/admin/laukiantys-kursai" element={<LaukianciuKursuSarasoLangas />} />
+
+            {/* Užduočių posistemė */}
+            <Route path="/kursai/:id/uzduotys/:taskId" element={<UzduotiesLangas />} />
+            <Route path="/kursai/:id/uzduotys/nauja" element={<UzduotiesKurimoLangas />} />
+            <Route path="/kursai/:id/uzduotys/:taskId/redaguoti" element={<UzduotiesRedagavimoLangas />} />
+            <Route path="/kursai/:id/uzduotys/:taskId/sprendimai" element={<PateiktuSprendimuSarasoLangas />} />
+            <Route path="/kursai/:id/uzduotys/:taskId/sprendimai/:sid" element={<SprendimoVertinimoLangas />} />
 
             {/* Nežinomas adresas – grįžtama į pagrindinį langą */}
             <Route path="*" element={<PagrindinisLangas />} />

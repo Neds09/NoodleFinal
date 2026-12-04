@@ -2,6 +2,7 @@
 import { Kategorija, Kursas, Uzsiemimas } from './kursai';
 import { Administratorius, Destytojas, Naudotojas, Sertifikatas, Studentas } from './naudotojai';
 import { Apdovanojimas, Dalyvis, GautasApdovanojimas } from './pazanga';
+import { Sprendimas, Uzduotis } from './uzduotys';
 import {
   BandymoBusena, KlausimoTipas, KursoBusena, RegistracijosBusena, SprendimoBusena, SudetingumoLygis,
 } from './zinynai';
@@ -9,11 +10,13 @@ import {
 export * from './kursai';
 export * from './naudotojai';
 export * from './pazanga';
+export * from './uzduotys';
 export * from './zinynai';
 
 export const VISI_MODELIAI = [
   Naudotojas, Studentas, Destytojas, Administratorius, Sertifikatas,
   Kategorija, Kursas, Uzsiemimas,
+  Uzduotis, Sprendimas,
   Dalyvis, Apdovanojimas, GautasApdovanojimas,
   KlausimoTipas, BandymoBusena, SprendimoBusena, KursoBusena, SudetingumoLygis, RegistracijosBusena,
 ];

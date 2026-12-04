@@ -5,10 +5,13 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TeisiuSargas } from './bendra/teises';
 import { VISI_MODELIAI } from './modeliai';
+import { DiSasaja } from './sasajos/di.sasaja';
 import { ElPastoSasaja } from './sasajos/el-pasto.sasaja';
 import { AutentifikacijosValdiklis } from './valdikliai/autentifikacijos.valdiklis';
+import { DiVertinimoValdiklis } from './valdikliai/di-vertinimo.valdiklis';
 import { KursuValdiklis } from './valdikliai/kursu.valdiklis';
 import { ProfiliuValdiklis } from './valdikliai/profiliu.valdiklis';
+import { UzduociuValdiklis } from './valdikliai/uzduociu.valdiklis';
 import { UzsiemimuValdiklis } from './valdikliai/uzsiemimu.valdiklis';
 
 @Module({
@@ -34,9 +37,14 @@ import { UzsiemimuValdiklis } from './valdikliai/uzsiemimu.valdiklis';
     ProfiliuValdiklis,
     KursuValdiklis,
     UzsiemimuValdiklis,
+    DiVertinimoValdiklis,
+    UzduociuValdiklis,
   ],
   providers: [
+    // Valdikliai, į kuriuos kreipiasi kiti valdikliai
+    DiVertinimoValdiklis,
     // Išorinių sistemų sąsajos
+    DiSasaja,
     ElPastoSasaja,
     // Prisijungimo ir teisių tikrinimas visiems valdikliams
     { provide: APP_GUARD, useClass: TeisiuSargas },

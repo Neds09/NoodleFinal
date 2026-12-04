@@ -1,7 +1,7 @@
-// Prieigos prie kurso tikrinimas. Naudoja Kursų ir Užsiėmimų valdikliai.
+// Prieigos prie kurso tikrinimas. Naudoja Kursų, Užsiėmimų ir Užduočių valdikliai.
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { DataSource, Not } from 'typeorm';
-import { Dalyvis, Kursas, KURSO_BUSENA, REGISTRACIJOS_BUSENA, Uzsiemimas } from '../modeliai';
+import { Dalyvis, Kursas, KURSO_BUSENA, REGISTRACIJOS_BUSENA, Uzduotis, Uzsiemimas } from '../modeliai';
 import { PrisijungesNaudotojas, turiTeises } from './teises';
 
 // Archyvuoti kursai (pašalinto dėstytojo) niekam nerodomi – jų pavadinimas naudojamas tik tikrinant sertifikatą
@@ -52,4 +52,10 @@ export async function kursoIdPagalUzsiemima(db: DataSource, id_uzsiemimas: numbe
   const uzsiemimas = await db.getRepository(Uzsiemimas).findOneBy({ id_uzsiemimas });
   if (!uzsiemimas) throw new NotFoundException('Užsiėmimas nerastas');
   return uzsiemimas.fk_kursas;
+}
+
+export async function rastiUzduoti(db: DataSource, id_uzduotis: number) {
+  const uzduotis = await db.getRepository(Uzduotis).findOne({ where: { id_uzduotis }, relations: ['uzsiemimas'] });
+  if (!uzduotis) throw new NotFoundException('Užduotis nerasta');
+  return { uzduotis, fk_kursas: uzduotis.uzsiemimas.fk_kursas };
 }

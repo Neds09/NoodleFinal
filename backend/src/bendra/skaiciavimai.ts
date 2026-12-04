@@ -5,6 +5,11 @@ export function suapvalinti(skaicius: number): number {
   return Math.round(skaicius * 10) / 10;
 }
 
+// Sprendimas vėluoja, jei pateiktas po uždarymo dienos pabaigos
+export function arVeluoja(pateikimoData: Date, uzdarymoData: string): boolean {
+  return pateikimoData > new Date(uzdarymoData + 'T23:59:59');
+}
+
 // Kurso reikalavimai saugomi tekstu „1,4“ – reikalaujamų kursų id
 export function reikalavimuId(reikalavimai: string | null | undefined): number[] {
   if (!reikalavimai) return [];
