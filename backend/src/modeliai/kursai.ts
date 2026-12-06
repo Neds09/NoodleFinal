@@ -4,6 +4,7 @@ import {
 } from 'typeorm';
 import { Administratorius, Destytojas } from './naudotojai';
 import { KursoBusena, SudetingumoLygis } from './zinynai';
+import { Testas } from './testai';
 import { Uzduotis } from './uzduotys';
 
 @Entity('kategorija')
@@ -65,6 +66,9 @@ export class Uzsiemimas {
   @ManyToOne(() => Kursas, (k) => k.uzsiemimai, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'fk_kursas' })
   kursas: Kursas;
+
+  @OneToMany(() => Testas, (t) => t.uzsiemimas)
+  testai: Testas[];
 
   @OneToMany(() => Uzduotis, (u) => u.uzsiemimas)
   uzduotys: Uzduotis[];

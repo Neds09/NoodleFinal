@@ -11,6 +11,7 @@ import { AutentifikacijosValdiklis } from './valdikliai/autentifikacijos.valdikl
 import { DiVertinimoValdiklis } from './valdikliai/di-vertinimo.valdiklis';
 import { KursuValdiklis } from './valdikliai/kursu.valdiklis';
 import { ProfiliuValdiklis } from './valdikliai/profiliu.valdiklis';
+import { TestuValdiklis } from './valdikliai/testu.valdiklis';
 import { UzduociuValdiklis } from './valdikliai/uzduociu.valdiklis';
 import { UzsiemimuValdiklis } from './valdikliai/uzsiemimu.valdiklis';
 
@@ -37,6 +38,7 @@ import { UzsiemimuValdiklis } from './valdikliai/uzsiemimu.valdiklis';
     ProfiliuValdiklis,
     KursuValdiklis,
     UzsiemimuValdiklis,
+    TestuValdiklis,
     DiVertinimoValdiklis,
     UzduociuValdiklis,
   ],

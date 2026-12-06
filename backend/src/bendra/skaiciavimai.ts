@@ -5,6 +5,13 @@ export function suapvalinti(skaicius: number): number {
   return Math.round(skaicius * 10) / 10;
 }
 
+// Uždarasis klausimas: visi balai, jei pasirinkti lygiai visi teisingi variantai, kitaip 0
+export function ivertintiUzdaraji(teisingi: number[], pasirinkti: number[], maksimalus: number): number {
+  const a = [...new Set(teisingi)].sort((x, y) => x - y);
+  const b = [...new Set(pasirinkti)].sort((x, y) => x - y);
+  return a.length === b.length && a.every((v, i) => v === b[i]) ? maksimalus : 0;
+}
+
 // Sprendimas vėluoja, jei pateiktas po uždarymo dienos pabaigos
 export function arVeluoja(pateikimoData: Date, uzdarymoData: string): boolean {
   return pateikimoData > new Date(uzdarymoData + 'T23:59:59');

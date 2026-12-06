@@ -1,7 +1,8 @@
 // Užsiėmimų valdiklis (Nedas Liutkus)
 // PA: Įkelti mokomąją medžiagą. Taip pat pateikia Kurso užsiėmimų sąrašo lango duomenis.
 import {
-  BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseIntPipe, Post, Res, UploadedFile, UseInterceptors,
+  BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseIntPipe, Post, Res, UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
@@ -10,7 +11,7 @@ import { DataSource } from 'typeorm';
 import { FAILU_APLANKAS, issaugotiFaila, MAKSIMALUS_DYDIS, pradinisPavadinimas } from '../bendra/failai';
 import { kursoIdPagalUzsiemima, tikrintiPrieiga, tikrintiSavininka } from '../bendra/prieiga';
 import { Naudotojas, PrisijungesNaudotojas, Role } from '../bendra/teises';
-import { Sprendimas, Uzsiemimas } from '../modeliai';
+import { BANDYMO_BUSENA, Klausimas, Sprendimas, TestoBandymas, Uzsiemimas } from '../modeliai';
 
 // Vaizdo įrašai, dokumentai, pateiktys, tekstinis turinys (.txt, .md rodomi tiesiai lange), paveikslėliai, archyvai
 const MEDZIAGOS_PLETINIAI = ['.mp4', '.webm', '.pdf', '.docx', '.pptx', '.xlsx', '.txt', '.md', '.png', '.jpg', '.zip'];
@@ -28,13 +29,30 @@ export class UzsiemimuValdiklis {
     const { kursas, savininkas, studentoVaizdas } = await tikrintiPrieiga(this.db, id, as);
     const uzsiemimai = await this.db.getRepository(Uzsiemimas).find({
       where: { fk_kursas: id },
-      relations: ['uzduotys'],
-      order: { eiles_numeris: 'ASC', uzduotys: { id_uzduotis: 'ASC' } },
+      relations: ['testai', 'uzduotys'],
+      order: { eiles_numeris: 'ASC', testai: { id_testas: 'ASC' }, uzduotys: { id_uzduotis: 'ASC' } },
     });
 
     const rezultatas = [];
     for (const u of uzsiemimai) {
-      const testai: any[] = []; // testai – Testų posistemė
+      const testai = [];
+      for (const t of u.testai) {
+        const klausimai = await this.db.getRepository(Klausimas).findBy({ fk_testas: t.id_testas });
+        const irasas: any = {
+          id_testas: t.id_testas, pavadinimas: t.pavadinimas, atidarymo_data: t.atidarymo_data, uzdarymo_data: t.uzdarymo_data,
+          laiko_limitas: t.laiko_limitas, bandymu_kiekis: t.bandymu_kiekis,
+          maksimalus: klausimai.reduce((s, k) => s + k.maksimalus_ivertinimas, 0),
+        };
+        if (studentoVaizdas) {
+          const bandymai = await this.db.getRepository(TestoBandymas).findBy({ fk_testas: t.id_testas, fk_studentas: as.id });
+          const baigti = bandymai.filter((b) => b.busena !== BANDYMO_BUSENA.VYKSTA);
+          irasas.panaudotaBandymu = bandymai.length;
+          irasas.geriausias = baigti.length ? Math.max(...baigti.map((b) => b.bendras_ivertinimas ?? 0)) : null;
+        } else {
+          irasas.bandymuSkaicius = await this.db.getRepository(TestoBandymas).countBy({ fk_testas: t.id_testas });
+        }
+        testai.push(irasas);
+      }
 
       const uzduotys = [];
       for (const z of u.uzduotys) {

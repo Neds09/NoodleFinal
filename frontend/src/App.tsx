@@ -24,6 +24,11 @@ import { KursoRedagavimoLangas } from "@/pages/kursai/KursoRedagavimoLangas";
 import { KursoUzsiemimuSarasoLangas } from "@/pages/kursai/KursoUzsiemimuSarasoLangas";
 import { MedziagosIkelimoLangas } from "@/pages/kursai/MedziagosIkelimoLangas";
 import { LaukianciuKursuSarasoLangas } from "@/pages/kursai/LaukianciuKursuSarasoLangas";
+// Testų posistemė
+import { TestoKurimoLangas } from "@/pages/testai/TestoKurimoLangas";
+import { TestoRedagavimoLangas } from "@/pages/testai/TestoRedagavimoLangas";
+import { TestoLangas } from "@/pages/testai/TestoLangas";
+import { TestoRezultatuLangas } from "@/pages/testai/TestoRezultatuLangas";
 // Užduočių posistemė
 import { UzduotiesLangas } from "@/pages/uzduotys/UzduotiesLangas";
 import { UzduotiesKurimoLangas } from "@/pages/uzduotys/UzduotiesKurimoLangas";
@@ -61,6 +66,12 @@ export default function App() {
             <Route path="/kursai/:id/uzsiemimai" element={<KursoUzsiemimuSarasoLangas />} />
             <Route path="/kursai/:id/medziaga" element={<MedziagosIkelimoLangas />} />
             <Route path="/admin/laukiantys-kursai" element={<LaukianciuKursuSarasoLangas />} />
+
+            {/* Testų posistemė */}
+            <Route path="/kursai/:id/testai/naujas" element={<TestoKurimoLangas />} />
+            <Route path="/kursai/:id/testai/:testId/redaguoti" element={<TestoRedagavimoLangas />} />
+            <Route path="/kursai/:id/testai/:testId" element={<TestoLangas />} />
+            <Route path="/kursai/:id/testai/:testId/rezultatai" element={<TestoRezultatuLangas />} />
 
             {/* Užduočių posistemė */}
             <Route path="/kursai/:id/uzduotys/:taskId" element={<UzduotiesLangas />} />

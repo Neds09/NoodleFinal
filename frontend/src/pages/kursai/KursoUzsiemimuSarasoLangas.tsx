@@ -1,13 +1,13 @@
 // Langas: Kurso užsiėmimų sąrašo langas
 // Tai testų ir užduočių „centras“: studentas čia patenka per Kurso aprašo langą, dėstytojas – per Mano kursų sąrašą.
-// Panaudojimo atvejai: Įkelti mokomąją medžiagą,
+// Panaudojimo atvejai: Įkelti mokomąją medžiagą, Sukurti / Redaguoti / Šalinti / Spręsti testą, Peržiūrėti testo įvertinimą,
 //                      Sukurti / Redaguoti / Šalinti / Pateikti / Įvertinti užduotį
 // Navigacija: → Medžiagos įkėlimo (pasirinkto užsiėmimo), Testo kūrimo, Testo redagavimo, Testo, Testo rezultatų, Užduoties, Užduoties kūrimo,
 //               Užduoties redagavimo, Pateiktų sprendimų sąrašo langai, → Šalinimo patvirtinimo langas (dialogas)
 
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ClipboardList, Download, Eye, Pencil, Plus, Trash2, Upload, Users } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ClipboardList, Download, Eye, FlaskConical, Pencil, Plus, Trash2, Upload, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Kraunama, Page, Pranesimas, TikRolems } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,7 @@ function Uzsiemimai() {
   // Tekstinė medžiaga (.txt, .md) rodoma tiesiai lange
   const [tekstas, setTekstas] = useState<{ pavadinimas: string; turinys: string } | null>(null);
   const [naujoPavadinimas, setNaujoPavadinimas] = useState("");
+  const navigate = useNavigate();
 
   if (!duomenys) return <Kraunama klaida={krovimoKlaida} />;
 
@@ -53,6 +54,18 @@ function Uzsiemimai() {
     const atsakas = await api(salinimas.kelias, "DELETE");
     setPranesimas(atsakas.pranesimas);
     perkrauti();
+  }
+
+  // PA „Redaguoti testą“: serveris patikrina, ar testas dar nespręstas; jei spręstas – klaida rodoma šiame lange
+  async function redaguotiTesta(testoId: number) {
+    setKlaida("");
+    setPranesimas("");
+    try {
+      await api(`/testai/${testoId}`);
+      navigate(`${kelias}/testai/${testoId}/redaguoti`);
+    } catch (e) {
+      setKlaida((e as Error).message);
+    }
   }
 
   async function pridetiUzsiemima() {
@@ -103,6 +116,7 @@ function Uzsiemimai() {
             {yraSavininkas && (
               <div className="flex flex-wrap gap-1">
                 <Button size="sm" variant="ghost" asChild><Link to={`${kelias}/medziaga?uzsiemimas=${u.id_uzsiemimas}`}><Upload /> Medžiaga</Link></Button>
+                <Button size="sm" variant="ghost" asChild><Link to={`${kelias}/testai/naujas?uzsiemimas=${u.id_uzsiemimas}`}><Plus /> Testas</Link></Button>
                 <Button size="sm" variant="ghost" asChild><Link to={`${kelias}/uzduotys/nauja?uzsiemimas=${u.id_uzsiemimas}`}><Plus /> Užduotis</Link></Button>
               </div>
             )}
@@ -121,6 +135,45 @@ function Uzsiemimai() {
             ) : (
               <p className="text-xs text-muted-foreground">Mokomoji medžiaga neįkelta</p>
             )}
+
+            {/* Testai */}
+            {u.testai.map((t: any) => {
+              const likoBandymu = t.bandymu_kiekis - (t.panaudotaBandymu ?? 0);
+              return (
+                <div key={t.id_testas} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <FlaskConical className="h-4 w-4 text-primary" />
+                    <b>{t.pavadinimas}</b>
+                    <span className="text-muted-foreground">· {t.laiko_limitas} min · iki {data(t.uzdarymo_data)}</span>
+                    {yraStudentas && t.geriausias !== null && <Badge variant="success">{t.geriausias} / {t.maksimalus}</Badge>}
+                    {!yraStudentas && <Badge variant="secondary">bandymų: {t.bandymuSkaicius}</Badge>}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {yraStudentas && (
+                      <Button size="sm" asChild disabled={likoBandymu <= 0}>
+                        <Link to={`${kelias}/testai/${t.id_testas}`}>Spręsti testą ({likoBandymu} band.)</Link>
+                      </Button>
+                    )}
+                    {yraStudentas && t.geriausias !== null && (
+                      <Button size="sm" variant="outline" asChild><Link to={`${kelias}/testai/${t.id_testas}/rezultatai`}><Eye /> Rezultatai</Link></Button>
+                    )}
+                    {yraSavininkas && (
+                      <>
+                        <Button size="sm" variant="outline" asChild disabled={t.bandymuSkaicius === 0}>
+                          <Link to={`${kelias}/testai/${t.id_testas}/rezultatai`}><Eye /> Rezultatai</Link>
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => redaguotiTesta(t.id_testas)}><Pencil /> Redaguoti</Button>
+                        <Button size="sm" variant="outline" onClick={() => setSalinimas({
+                          kelias: `/testai/${t.id_testas}`,
+                          pavadinimas: `testas „${t.pavadinimas}“`,
+                          ispejimas: t.bandymuSkaicius > 0 ? `Kartu bus pašalinti ir ${t.bandymuSkaicius} studentų bandymai su rezultatais.` : undefined,
+                        })}><Trash2 /> Šalinti</Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
 
             {/* Užduotys */}
             {u.uzduotys.map((z: any) => (

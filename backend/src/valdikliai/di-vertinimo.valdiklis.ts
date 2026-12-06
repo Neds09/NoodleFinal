@@ -1,5 +1,6 @@
 // DI vertinimo valdiklis (Titas Balčaitis)
-// Kreipiasi į DI sąsają. Naudojamas PA „Įvertinti užduotį“ (siūlomas sprendimo balas ir detalus komentaras).
+// Kreipiasi į DI sąsają. Naudojamas PA „Spręsti testą“ (atvirieji atsakymai)
+// ir PA „Įvertinti užduotį“ (siūlomas sprendimo balas ir detalus komentaras).
 import { Body, Controller, Injectable, Param, ParseIntPipe, Post, ServiceUnavailableException } from '@nestjs/common';
 import { existsSync, readFileSync } from 'fs';
 import { extname, join } from 'path';
@@ -7,8 +8,8 @@ import { DataSource } from 'typeorm';
 import { FAILU_APLANKAS } from '../bendra/failai';
 import { rastiUzduoti, tikrintiSavininka } from '../bendra/prieiga';
 import { Naudotojas, PrisijungesNaudotojas, Role } from '../bendra/teises';
-import { Sprendimas } from '../modeliai';
-import { DiNepasiekiamas, DiSasaja } from '../sasajos/di.sasaja';
+import { Klausimas, Sprendimas } from '../modeliai';
+import { DiNepasiekiamas, DiSasaja, DiVertinimas } from '../sasajos/di.sasaja';
 
 const TEKSTINIAI_FAILAI = ['.txt', '.md', '.py', '.js', '.ts', '.java', '.c', '.cpp', '.cs', '.html', '.css', '.sql'];
 
@@ -16,6 +17,18 @@ const TEKSTINIAI_FAILAI = ['.txt', '.md', '.py', '.js', '.ts', '.java', '.c', '.
 @Controller('di')
 export class DiVertinimoValdiklis {
   constructor(private db: DataSource, private di: DiSasaja) {}
+
+  // Atvirojo testo klausimo vertinimas per DI sąsają.
+  // Grąžina null, jei DI nepasiekiamas – tada klausimas paliekamas rankiniam dėstytojo vertinimui (2.5 pav.).
+  async vertintiTestoAtsakyma(klausimas: Klausimas, atsakymas: string): Promise<DiVertinimas | null> {
+    if (!atsakymas.trim()) return { balas: 0, komentaras: 'Atsakymas nepateiktas' };
+    try {
+      return await this.di.ivertinti(klausimas.tekstas, klausimas.teisingas_atsakymas ?? '', atsakymas, klausimas.maksimalus_ivertinimas);
+    } catch (klaida) {
+      if (klaida instanceof DiNepasiekiamas) return null;
+      throw klaida;
+    }
+  }
 
   // PA „Įvertinti užduotį“ – DI siūlo balą ir komentarą, dėstytojas jį patvirtina ar pakeičia
   @Post('sprendimai/:id')
