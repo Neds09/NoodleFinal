@@ -225,9 +225,9 @@ export class TestuValdiklis {
     const { atsakymai } = tikrinti(atsakymuSchema, body);
     const { fk_kursas } = await rastiTesta(this.db, bandymas.fk_testas);
 
-    // [laikas pasibaigęs] – bandymas nutraukiamas (30 s atsarga tinklo vėlavimui)
+    // [laikas pasibaigęs] – atsakymai nevertinami, bandymas nutraukiamas ir studentui pranešama, kad laikas baigėsi
     const praejoMs = Date.now() - new Date(bandymas.pradzios_laikas).getTime();
-    if (praejoMs > bandymas.testas.laiko_limitas * 60000 + 30000) {
+    if (praejoMs > bandymas.testas.laiko_limitas * 60000) {
       await this.nutrauktiBandyma(bandymas);
       await this.pazanga.atnaujintiPazanga(as.id, fk_kursas);
       throw new BadRequestException('Laikas baigėsi – bandymas nutrauktas');

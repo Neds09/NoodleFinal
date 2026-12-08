@@ -2,7 +2,7 @@
 # Paleidimas: serveris su demonstraciniais duomenimis (npm run seed) turi veikti adresu http://localhost:3000.
 #   python3 testai/e2e/scenarijai.py [ekranų_aplankas] [serverio_žurnalas]
 # Ekrano nuotraukos naudojamos ataskaitos 4.3 skyriuje.
-import json, os, re, sys, time, urllib.request
+import json, os, re, subprocess, sys, time, urllib.request
 from playwright.sync_api import sync_playwright, expect
 
 URL = "http://localhost:3000/#"
@@ -141,6 +141,20 @@ with sync_playwright() as pw:
         p.goto(URL + "/kursai/1/uzsiemimai")
         expect(eilute(p, "Duomenų tipų testas").locator("text=Spręsti testą (0 band.)")).to_be_visible()
         ok("Peržiūrėti testo įvertinimą")
+
+        zingsnis = "Spręsti testą (pasibaigus laikui bandymas nutraukiamas ir pranešama)"
+        p.goto(URL + "/kursai/1/testai/1"); matosi(p, "Bandymas Nr.")
+        p.locator("input[type=radio]").first.check()
+        # Bandymas „pasendinamas“ taip, kad lieka ~5 s; laikmačiui pasibaigus atsakymai nevertinami
+        subprocess.run(["psql", "-h", "localhost", "-U", "postgres", "noodle", "-c",
+            "update testo_bandymas set pradzios_laikas = pradzios_laikas - interval '14 minutes 55 seconds' "
+            "where id_testo_bandymas = (select max(id_testo_bandymas) from testo_bandymas)"],
+            env={**os.environ, "PGPASSWORD": "postgres"}, check=True, capture_output=True)
+        p.reload(); matosi(p, "Bandymas Nr.")
+        expect(p.get_by_text("Laikas baigėsi – bandymas nutrauktas")).to_be_visible(timeout=20000)
+        expect(p.get_by_text("Pateikti atsakymus")).to_have_count(0); foto(p, "testo_laikas_baigesi")
+        p.click("text=Grįžti į kurso užsiėmimus"); matosi(p, "Duomenų tipų testas")
+        ok("Spręsti testą (laikas pasibaigęs)")
 
         zingsnis = "Pateikti užduotį"
         p.click("text=Atidaryti užduotį >> nth=1"); matosi(p, "Daugybos lentelė")

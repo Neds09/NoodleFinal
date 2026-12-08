@@ -3,7 +3,7 @@
 // Navigacija: → Testo rezultatų langas (pateikus atsakymus)
 
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Clock, Send } from "lucide-react";
 import { Kraunama, Page, Pranesimas, TikRolems } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ function Sprendimas() {
   const [likoSekundziu, setLikoSekundziu] = useState(0);
   const [atsakymai, setAtsakymai] = useState<Record<number, Atsakymas>>({});
   const [pateikiama, setPateikiama] = useState(false);
+  const [laikasBaigesi, setLaikasBaigesi] = useState(false);
   const pradeta = useRef(false);
 
   // Atidarius langą sukuriamas (arba tęsiamas) testo bandymas
@@ -56,10 +57,14 @@ function Sprendimas() {
     return () => clearInterval(laikmatis);
   }, [bandymas]);
 
-  // Pasibaigus laikui atsakymai pateikiami automatiškai
+  // Pasibaigus laikui klausimai užrakinami, o po 2 s serveriui išsiunčiami atsakymai (serveris patikrina laiko limitą,
+  // nutraukia bandymą ir grąžina pranešimą, kad laikas baigėsi). Pauzė užtikrina, kad serverio laikrodis jau praėjęs limitą.
   useEffect(() => {
-    if (bandymas && likoSekundziu === 0 && !pateikiama) pateikti();
-  }, [likoSekundziu]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!bandymas || likoSekundziu > 0 || pateikiama) return;
+    setLaikasBaigesi(true);
+    const laikas = setTimeout(() => pateikti(), 2000);
+    return () => clearTimeout(laikas);
+  }, [likoSekundziu, bandymas]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function gautiAtsakyma(klausimoId: number): Atsakymas {
     return atsakymai[klausimoId] ?? { variantai: [], tekstas: "" };
@@ -91,7 +96,8 @@ function Sprendimas() {
       const pranesimas = (e as Error).message;
       setKlaida(pranesimas);
       // Pasibaigus laikui bandymas nutraukiamas – pakartotinai pateikti nebegalima
-      if (!pranesimas.includes("Laikas baigėsi")) setPateikiama(false);
+      if (pranesimas.includes("Laikas baigėsi")) setLaikasBaigesi(true);
+      else setPateikiama(false);
     }
   }
 
@@ -118,6 +124,7 @@ function Sprendimas() {
     >
       <Progress value={(atsakyta / bandymas.klausimai.length) * 100} />
 
+      <fieldset disabled={laikasBaigesi} className="space-y-4">
       {bandymas.klausimai.map((k: any, nr: number) => (
         <Card key={k.id_klausimas}>
           <CardHeader className="pb-3">
@@ -149,11 +156,19 @@ function Sprendimas() {
           </CardContent>
         </Card>
       ))}
+      </fieldset>
 
       <Pranesimas klaida={klaida} />
-      <Button size="lg" onClick={pateikti} disabled={pateikiama}>
-        <Send /> {pateikiama ? "Vertinama..." : "Pateikti atsakymus"}
-      </Button>
+      {laikasBaigesi && !klaida && <Pranesimas klaida="Laikas baigėsi. Bandymas nutraukiamas..." />}
+      {laikasBaigesi && klaida ? (
+        <Button size="lg" variant="outline" asChild>
+          <Link to={`/kursai/${id}/uzsiemimai`}>Grįžti į kurso užsiėmimus</Link>
+        </Button>
+      ) : (
+        <Button size="lg" onClick={pateikti} disabled={pateikiama || laikasBaigesi}>
+          <Send /> {pateikiama ? "Vertinama..." : "Pateikti atsakymus"}
+        </Button>
+      )}
     </Page>
   );
 }
