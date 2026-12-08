@@ -90,7 +90,7 @@ function Profilis() {
               {p.sertifikatai.map((s: any) => (
                 <div key={s.id_sertifikatas} className="flex flex-wrap items-center gap-2">
                   <FileBadge className="h-4 w-4 text-primary" /> {s.kursas.pavadinimas}
-                  <span className="font-mono text-xs">{s.unikalus_kodas}</span>
+                  {s.unikalus_kodas && <span className="font-mono text-xs">{s.unikalus_kodas}</span>}
                   {p.savas && (
                     <Button size="sm" variant="outline" onClick={() => atsisiusti(`/sertifikatai/${s.unikalus_kodas}/pdf`, `sertifikatas-${s.unikalus_kodas}.pdf`)}>
                       <Download /> PDF

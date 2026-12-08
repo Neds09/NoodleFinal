@@ -170,6 +170,11 @@ with sync_playwright() as pw:
         zingsnis = "Peržiūrėti lyderių lentelę (kurso ir platformos)"
         p.goto(URL + "/lyderiai"); matosi(p, "(jūs)"); matosi(p, "šiame kurse surinkusių"); foto(p, "lyderiai_kurso")
         p.select_option("select", label="Visa platforma"); matosi(p, "platformos studentų"); foto(p, "lyderiai_platformos")
+        # Paspaudus kito studento vardą atidaromas jo profilis be el. pašto, telefono ir sertifikatų kodų
+        p.locator("tbody tr:not(.bg-primary\\/10) a").first.click(); matosi(p, "Kontaktiniai duomenys paslėpti"); foto(p, "lyderiai_profilis")
+        expect(p.get_by_text("El. paštas:")).to_have_count(0); expect(p.get_by_text("Telefonas:")).to_have_count(0)
+        expect(p.locator("main").get_by_text(re.compile(r"@"))).to_have_count(0)
+        expect(p.locator("span.font-mono")).to_have_count(0)
         ok("Peržiūrėti lyderių lentelę")
         atsijungti(p)
 

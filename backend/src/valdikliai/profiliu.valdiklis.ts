@@ -50,7 +50,7 @@ export class ProfiliuValdiklis {
   }
 
   // PA „Peržiūrėti profilį“ – savo arba kito naudotojo profilis.
-  // Peržiūrint kito naudotojo profilį el. paštas ir telefono numeris paslepiami.
+  // Peržiūrint kito naudotojo profilį el. paštas, telefono numeris ir sertifikatų kodai paslepiami.
   @Get('naudotojai/:id/profilis')
   @Role('Studentas')
   async perziureti(@NaudotojasDekoratorius() as: PrisijungesNaudotojas, @Param('id', ParseIntPipe) id: number) {
@@ -83,7 +83,9 @@ export class ProfiliuValdiklis {
       profilis.pazangos_taskai = studentas.pazangos_taskai;
       profilis.pomegiai = studentas.pomegiai;
       profilis.apdovanojimai = await this.db.getRepository(GautasApdovanojimas).find({ where: { fk_studentas: id, apdovanojimas: { kursas: { busena: NEARCHYVUOTAS } } }, relations: ['apdovanojimas'], order: { suteikimo_data: 'DESC' } });
-      profilis.sertifikatai = await this.db.getRepository(Sertifikatas).find({ where: { fk_studentas: id, kursas: { busena: NEARCHYVUOTAS } }, relations: ['kursas'] });
+      const sertifikatai = await this.db.getRepository(Sertifikatas).find({ where: { fk_studentas: id, kursas: { busena: NEARCHYVUOTAS } }, relations: ['kursas'] });
+      // Kito naudotojo sertifikato unikalus kodas nerodomas (kodu galima patikrinti sertifikatą)
+      profilis.sertifikatai = savas ? sertifikatai : sertifikatai.map((s) => ({ id_sertifikatas: s.id_sertifikatas, kursas: { pavadinimas: s.kursas.pavadinimas } }));
     }
     return profilis;
   }

@@ -1,8 +1,9 @@
 // Langas: Lyderių lentelės langas
 // Panaudojimo atvejis: Peržiūrėti lyderių lentelę (kurso – pagal šiame kurse surinktus XP, ir visos platformos)
-// Navigacija: išeinančių jungčių nėra
+// Navigacija: → Profilio langas (paspaudus studento vardą; kito naudotojo kontaktiniai duomenys paslėpti)
 
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Trophy } from "lucide-react";
 import { Field, Kraunama, Page, TikRolems } from "@/components/Layout";
 import { Card } from "@/components/ui/card";
@@ -61,7 +62,9 @@ function Lyderiai() {
                 <TableCell>
                   {l.vieta <= 3 ? <Trophy className={`inline h-4 w-4 ${["text-amber-500", "text-slate-400", "text-orange-700"][l.vieta - 1]}`} /> : null} {l.vieta}
                 </TableCell>
-                <TableCell>{l.vardas}{l.as ? " (jūs)" : ""}</TableCell>
+                <TableCell>
+                  <Link to={l.as ? "/profilis" : `/naudotojai/${l.id}`} className="hover:underline">{l.vardas}</Link>{l.as ? " (jūs)" : ""}
+                </TableCell>
                 <TableCell className="text-right">{l.xp}</TableCell>
               </TableRow>
             ))}
