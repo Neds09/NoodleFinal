@@ -1,17 +1,12 @@
 // DI vertinimo valdiklis (Titas Balčaitis)
 // Kreipiasi į DI sąsają. Naudojamas PA „Spręsti testą“ (atvirieji atsakymai)
 // ir PA „Įvertinti užduotį“ (siūlomas sprendimo balas ir detalus komentaras).
-import { Body, Controller, Injectable, Param, ParseIntPipe, Post, ServiceUnavailableException } from '@nestjs/common';
-import { existsSync, readFileSync } from 'fs';
-import { extname, join } from 'path';
+import { BadRequestException, Body, Controller, Injectable, Param, ParseIntPipe, Post, ServiceUnavailableException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { FAILU_APLANKAS } from '../bendra/failai';
 import { rastiUzduoti, tikrintiSavininka } from '../bendra/prieiga';
 import { Naudotojas, PrisijungesNaudotojas, Role } from '../bendra/teises';
 import { Klausimas, Sprendimas } from '../modeliai';
 import { DiNepasiekiamas, DiSasaja, DiVertinimas } from '../sasajos/di.sasaja';
-
-const TEKSTINIAI_FAILAI = ['.txt', '.md', '.py', '.js', '.ts', '.java', '.c', '.cpp', '.cs', '.html', '.css', '.sql'];
 
 @Injectable()
 @Controller('di')
@@ -42,19 +37,18 @@ export class DiVertinimoValdiklis {
     const { uzduotis, fk_kursas } = await rastiUzduoti(this.db, sprendimas.fk_uzduotis);
     await tikrintiSavininka(this.db, fk_kursas, as);
 
-    let tekstas = sprendimas.tekstas ?? '';
-    if (sprendimas.failas && TEKSTINIAI_FAILAI.includes(extname(sprendimas.failas).toLowerCase())) {
-      const kelias = join(FAILU_APLANKAS, sprendimas.failas);
-      if (existsSync(kelias)) tekstas += '\n' + readFileSync(kelias, 'utf8').slice(0, 8000);
-    }
-    if (!tekstas.trim()) throw new ServiceUnavailableException('DI gali vertinti tik tekstinius sprendimus – įvertinkite rankiniu būdu');
+    // DI vertina tik sprendimą, pateiktą vien tekstu. Jei pateiktas failas (vien failas arba failas ir tekstas) –
+    // sprendimas vertinamas rankiniu būdu.
+    if (sprendimas.failas) throw new BadRequestException('Sprendimą su failu DI vertinti negali – vertinkite rankiniu būdu');
+    const tekstas = sprendimas.tekstas ?? '';
+    if (!tekstas.trim()) throw new BadRequestException('Sprendime nėra teksto, kurį galėtų vertinti DI – vertinkite rankiniu būdu');
 
     try {
       // Dėstytojo nurodyti vertinimo kriterijai (parametrai) perduodami DI kartu su sprendimu
       const kriterijai = String(body?.kriterijai ?? '').slice(0, 1000);
       return await this.di.ivertinti(`${uzduotis.pavadinimas}. ${uzduotis.aprasymas}`, kriterijai, tekstas, uzduotis.maksimalus_ivertinimas);
     } catch (klaida) {
-      if (klaida instanceof DiNepasiekiamas) throw new ServiceUnavailableException('DI nepasiekiamas – įvertinkite rankiniu būdu');
+      if (klaida instanceof DiNepasiekiamas) throw new ServiceUnavailableException('DI nepasiekiamas – vertinkite rankiniu būdu');
       throw klaida;
     }
   }

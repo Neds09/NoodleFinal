@@ -14,8 +14,7 @@ import { siandien, tikrinti } from '../bendra/pagalba';
 import { arVeluoja, XP } from '../bendra/skaiciavimai';
 import { kursoIdPagalUzsiemima, rastiUzduoti, tikrintiDalyvi, tikrintiPrieiga, tikrintiSavininka } from '../bendra/prieiga';
 import { Naudotojas, PrisijungesNaudotojas, Role } from '../bendra/teises';
-import { Sprendimas, SPRENDIMO_BUSENA, Studentas, Uzduotis } from '../modeliai';
-import { ElPastoSasaja } from '../sasajos/el-pasto.sasaja';
+import { Sprendimas, SPRENDIMO_BUSENA, Uzduotis } from '../modeliai';
 import { PazangosValdiklis } from './pazangos.valdiklis';
 
 const SPRENDIMO_PLETINIAI = ['.pdf', '.docx', '.zip', '.txt', '.md', '.py', '.js', '.ts', '.java', '.c', '.cpp', '.cs', '.html', '.css', '.sql', '.png', '.jpg'];
@@ -42,7 +41,7 @@ function sprendimoBusena(pateikimoData: Date, uzdarymoData: string): number {
 
 @Controller()
 export class UzduociuValdiklis {
-  constructor(private db: DataSource, private pazanga: PazangosValdiklis, private elPastas: ElPastoSasaja) {}
+  constructor(private db: DataSource, private pazanga: PazangosValdiklis) {}
 
   // PA „Sukurti užduotį“
   @Post('uzsiemimai/:id/uzduotys')
@@ -217,17 +216,15 @@ export class UzduociuValdiklis {
     if (duomenys.ivertinimas > uzduotis.maksimalus_ivertinimas) {
       throw new BadRequestException(`Balas turi būti nuo 0 iki ${uzduotis.maksimalus_ivertinimas}`);
     }
+    // DI gali vertinti tik sprendimą, pateiktą vien tekstu; su failu (ar failu ir tekstu) vertinama rankiniu būdu
+    if (duomenys.vertino_di && s.failas) {
+      throw new BadRequestException('Sprendimą su failu DI vertinti negali – vertinkite rankiniu būdu');
+    }
     s.ivertinimas = duomenys.ivertinimas;
     s.komentaras = duomenys.komentaras || null;
     s.vertino_di = duomenys.vertino_di;
     s.busena = SPRENDIMO_BUSENA.IVERTINTA;
     await this.db.getRepository(Sprendimas).save(s);
-
-    const studentas = await this.db.getRepository(Studentas).findOneByOrFail({ id_naudotojas: s.fk_studentas });
-    await this.elPastas.siusti(
-      studentas.elektroninis_pastas, 'Užduotis įvertinta',
-      `Jūsų sprendimas užduočiai „${uzduotis.pavadinimas}“ įvertintas: ${s.ivertinimas} / ${uzduotis.maksimalus_ivertinimas}.`,
-    );
     return { pranesimas: 'Sprendimas sėkmingai įvertintas' };
   }
 }

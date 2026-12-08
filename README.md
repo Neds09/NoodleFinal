@@ -1,6 +1,7 @@
 # IS „Noodle“ – mokymosi kursų sistema
 
 KTU P170B114 „Informacinių sistemų pagrindai“, komanda „Noodle“.
+Technologinis projektas (L4): veikianti sistema, realizuojanti visus 29 panaudojimo atvejus.
 
 | Dalis | Technologijos |
 |---|---|

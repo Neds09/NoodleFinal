@@ -26,7 +26,7 @@ function Vertinimas() {
   const navigate = useNavigate();
   const { duomenys: s, klaida: krovimoKlaida } = useDuomenys(`/sprendimai/${sid}`);
 
-  const [budas, setBudas] = useState<"DI" | "Rankinis">("DI");
+  const [pasirinktasBudas, setBudas] = useState<"DI" | "Rankinis">("DI");
   const [kraunasi, setKraunasi] = useState(false);
   const [balas, setBalas] = useState("");
   const [komentaras, setKomentaras] = useState("");
@@ -74,6 +74,9 @@ function Vertinimas() {
 
   if (!s) return <Kraunama klaida={krovimoKlaida} />;
   const maks = s.uzduotis.maksimalus_ivertinimas;
+  // DI vertina tik sprendimą, pateiktą vien tekstu; su failu (vien failas arba failas ir tekstas) – tik rankinis vertinimas
+  const diGalima = !s.failas && !!s.tekstas;
+  const budas = diGalima ? pasirinktasBudas : "Rankinis";
 
   return (
     <Page
@@ -100,11 +103,18 @@ function Vertinimas() {
           <CardContent className="space-y-4">
             <Field label="Vertinimo būdas">
               <div className="flex gap-2">
-                <Button size="sm" variant={budas === "DI" ? "default" : "outline"} onClick={() => setBudas("DI")}><Bot /> Su DI pagalba</Button>
+                <Button size="sm" variant={budas === "DI" ? "default" : "outline"} onClick={() => setBudas("DI")} disabled={!diGalima}><Bot /> Su DI pagalba</Button>
                 <Button size="sm" variant={budas === "Rankinis" ? "default" : "outline"} onClick={() => setBudas("Rankinis")}>Rankinis</Button>
               </div>
             </Field>
 
+            {!diGalima && (
+              <p className="text-sm text-muted-foreground">
+                {s.failas && s.tekstas
+                  ? "Pateiktas failas ir tekstas – DI tokių sprendimų nevertina, vertinkite rankiniu būdu."
+                  : "Pateiktas failas – DI failų nevertina, vertinkite rankiniu būdu."}
+              </p>
+            )}
             {budas === "DI" && (
               <Field label="Vertinimo kriterijai DI" hint="Pvz.: veikia su visais įvesties atvejais – 5 t., tvarkingas kodas – 3 t., komentarai – 2 t.">
                 <Textarea id="kriterijai" value={kriterijai} onChange={(e) => setKriterijai(e.target.value)} />

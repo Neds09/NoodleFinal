@@ -286,6 +286,17 @@ with sync_playwright() as pw:
         p.click("text=Patvirtinti įvertinimą"); p.wait_for_url(re.compile("sprendimai$")); matosi(p, "Sprendimas sėkmingai įvertintas"); matosi(p, "8 / 10")
         ok("Įvertinti užduotį")
 
+        zingsnis = "Įvertinti užduotį (sprendimas su failu – DI neleidžiamas, tik rankinis; laiškas nesiunčiamas)"
+        p.goto(URL + "/kursai/1/uzsiemimai")
+        eilute(p, "Daugybos lentelė").locator("text=Sprendimai").click(); matosi(p, "Jonas Petraitis")
+        p.locator("tr", has_text="Jonas Petraitis").locator("text=Vertinti").click(); matosi(p, "Vertinimas"); matosi(p, "daugyba.py")
+        matosi(p, "Pateiktas failas – DI failų nevertina"); foto(p, "sprendimo_vertinimas_failas")
+        expect(p.get_by_role("button", name="Su DI pagalba")).to_be_disabled()
+        expect(p.get_by_text("Gauti DI pasiūlymą")).to_have_count(0)
+        p.fill("#balas", "9"); p.click("text=Patvirtinti įvertinimą"); p.wait_for_url(re.compile("sprendimai$")); matosi(p, "Sprendimas sėkmingai įvertintas")
+        assert "Užduotis įvertinta" not in open(ZURNALAS, encoding="utf-8").read(), "įvertinus užduotį laiškas neturėtų būti siunčiamas"
+        ok("Įvertinti užduotį (failas – tik rankiniu būdu, be laiško)")
+
         zingsnis = "Peržiūrėti kurso statistiką"
         p.goto(URL + "/mano-kursai/1/statistika"); matosi(p, "Sunkiausi užsiėmimai"); matosi(p, "Sunkiausi testų klausimai"); foto(p, "kurso_statistika")
         expect(p.get_by_text("Įvado testas")).to_have_count(0)  # pašalintas testas statistikoje neskaičiuojamas
