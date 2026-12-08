@@ -1,16 +1,20 @@
 // Testų valdiklis (Titas Balčaitis)
 // PA: Sukurti testą, Redaguoti testą, Šalinti testą, Spręsti testą, Peržiūrėti testo įvertinimą
 import {
-  BadRequestException, Body, ConflictException, Controller, Delete, Get, NotFoundException, Param, ParseIntPipe, Post, Put, Query,
+  BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param,
+  ParseIntPipe, Post, Put, Query,
 } from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
 import { z } from 'zod';
 import { siandien, suapvalinti, tikrinti } from '../bendra/pagalba';
-import { ivertintiUzdaraji } from '../bendra/skaiciavimai';
+import { ivertintiUzdaraji, testoXp } from '../bendra/skaiciavimai';
 import { kursoIdPagalUzsiemima, rastiTesta, tikrintiDalyvi, tikrintiSavininka } from '../bendra/prieiga';
 import { Naudotojas, PrisijungesNaudotojas, Role, turiTeises } from '../bendra/teises';
-import { Atsakymas, AtsakymoVariantas, BANDYMO_BUSENA, Klausimas, KLAUSIMO_TIPAS, Kursas, Testas, TestoBandymas } from '../modeliai';
+import {
+  Atsakymas, AtsakymoVariantas, BANDYMO_BUSENA, Klausimas, KLAUSIMO_TIPAS, Kursas, Testas, TestoBandymas,
+} from '../modeliai';
 import { DiVertinimoValdiklis } from './di-vertinimo.valdiklis';
+import { PazangosValdiklis } from './pazangos.valdiklis';
 
 const data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'data turi būti formatu YYYY-MM-DD');
 
@@ -41,7 +45,7 @@ const atsakymuSchema = z.object({
 
 @Controller()
 export class TestuValdiklis {
-  constructor(private db: DataSource, private diVertinimas: DiVertinimoValdiklis) {}
+  constructor(private db: DataSource, private diVertinimas: DiVertinimoValdiklis, private pazanga: PazangosValdiklis) {}
 
   // Papildomi patikrinimai, kurių neaprašo Zod schema
   private tikrintiTesta(duomenys: TestoDuomenys) {
@@ -83,6 +87,7 @@ export class TestuValdiklis {
       fk_uzsiemimas: id,
       klausimai: this.klausimuIrasai(duomenys) as Klausimas[],
     });
+    await this.pazanga.perskaiciuotiKursui(fk_kursas);
     return { id_testas: testas.id_testas, pranesimas: 'Testas sėkmingai sukurtas' };
   }
 
@@ -136,6 +141,7 @@ export class TestuValdiklis {
     const { fk_kursas } = await rastiTesta(this.db, id);
     await tikrintiSavininka(this.db, fk_kursas, as);
     await this.db.getRepository(Testas).delete({ id_testas: id });
+    await this.pazanga.perskaiciuotiKursui(fk_kursas);
     return { pranesimas: 'Testas sėkmingai pašalintas' };
   }
 
@@ -223,6 +229,7 @@ export class TestuValdiklis {
     const praejoMs = Date.now() - new Date(bandymas.pradzios_laikas).getTime();
     if (praejoMs > bandymas.testas.laiko_limitas * 60000 + 30000) {
       await this.nutrauktiBandyma(bandymas);
+      await this.pazanga.atnaujintiPazanga(as.id, fk_kursas);
       throw new BadRequestException('Laikas baigėsi – bandymas nutrauktas');
     }
 
@@ -262,6 +269,10 @@ export class TestuValdiklis {
     bandymas.pabaigos_laikas = new Date();
     bandymas.busena = BANDYMO_BUSENA.BAIGTAS;
     await this.db.getRepository(TestoBandymas).save(bandymas);
+
+    // Pažangos atnaujinimas per Pažangos valdiklį (XP tik už geresnį nei ankstesnis rezultatą)
+    const xp = Math.max(0, testoXp(bandymas.bendras_ivertinimas, maksimalus) - testoXp(ankstesnisGeriausias, maksimalus));
+    await this.pazanga.atnaujintiPazanga(as.id, fk_kursas, xp);
 
     return { id_testo_bandymas: id, bendras_ivertinimas: bandymas.bendras_ivertinimas, maksimalus, laukiaDestytojo };
   }
@@ -356,6 +367,8 @@ export class TestuValdiklis {
     await this.db.getRepository(TestoBandymas).save(bandymas);
 
     const naujasGeriausias = await this.geriausias(bandymas.fk_testas, bandymas.fk_studentas);
+    const xp = Math.max(0, testoXp(naujasGeriausias, maksimalus) - testoXp(ankstesnisGeriausias, maksimalus));
+    await this.pazanga.pridetiTasku(bandymas.fk_studentas, xp);
     return { pranesimas: 'Atsakymas įvertintas', bendras_ivertinimas: bandymas.bendras_ivertinimas };
   }
 }

@@ -7,10 +7,16 @@ import { TeisiuSargas } from './bendra/teises';
 import { VISI_MODELIAI } from './modeliai';
 import { DiSasaja } from './sasajos/di.sasaja';
 import { ElPastoSasaja } from './sasajos/el-pasto.sasaja';
+import { ApdovanojimuValdiklis } from './valdikliai/apdovanojimu.valdiklis';
 import { AutentifikacijosValdiklis } from './valdikliai/autentifikacijos.valdiklis';
 import { DiVertinimoValdiklis } from './valdikliai/di-vertinimo.valdiklis';
 import { KursuValdiklis } from './valdikliai/kursu.valdiklis';
+import { PazangosValdiklis } from './valdikliai/pazangos.valdiklis';
 import { ProfiliuValdiklis } from './valdikliai/profiliu.valdiklis';
+import { RekomendacijuValdiklis } from './valdikliai/rekomendaciju.valdiklis';
+import { RizikosVertinimoValdiklis } from './valdikliai/rizikos-vertinimo.valdiklis';
+import { SertifikatuValdiklis } from './valdikliai/sertifikatu.valdiklis';
+import { StatistikosValdiklis } from './valdikliai/statistikos.valdiklis';
 import { TestuValdiklis } from './valdikliai/testu.valdiklis';
 import { UzduociuValdiklis } from './valdikliai/uzduociu.valdiklis';
 import { UzsiemimuValdiklis } from './valdikliai/uzsiemimu.valdiklis';
@@ -36,15 +42,22 @@ import { UzsiemimuValdiklis } from './valdikliai/uzsiemimu.valdiklis';
   controllers: [
     AutentifikacijosValdiklis,
     ProfiliuValdiklis,
+    SertifikatuValdiklis,
     KursuValdiklis,
     UzsiemimuValdiklis,
+    RekomendacijuValdiklis,
     TestuValdiklis,
     DiVertinimoValdiklis,
     UzduociuValdiklis,
+    PazangosValdiklis,
+    StatistikosValdiklis,
+    ApdovanojimuValdiklis,
+    RizikosVertinimoValdiklis,
   ],
   providers: [
     // Valdikliai, į kuriuos kreipiasi kiti valdikliai
     DiVertinimoValdiklis,
+    PazangosValdiklis,
     // Išorinių sistemų sąsajos
     DiSasaja,
     ElPastoSasaja,

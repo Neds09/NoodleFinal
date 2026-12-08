@@ -1,7 +1,8 @@
 // Užduočių valdiklis (Antanas Nojus Dauderis)
 // PA: Pateikti užduotį, Sukurti užduotį, Redaguoti užduotį, Šalinti užduotį, Įvertinti užduotį
 import {
-  BadRequestException, Body, ConflictException, Controller, Delete, Get, NotFoundException, Param, ParseIntPipe, Post, Put, Res, UploadedFile, UseInterceptors,
+  BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param,
+  ParseIntPipe, Post, Put, Res, UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
@@ -10,11 +11,12 @@ import { DataSource, Not } from 'typeorm';
 import { z } from 'zod';
 import { FAILU_APLANKAS, issaugotiFaila, MAKSIMALUS_DYDIS, pradinisPavadinimas } from '../bendra/failai';
 import { siandien, tikrinti } from '../bendra/pagalba';
-import { arVeluoja } from '../bendra/skaiciavimai';
+import { arVeluoja, XP } from '../bendra/skaiciavimai';
 import { kursoIdPagalUzsiemima, rastiUzduoti, tikrintiDalyvi, tikrintiPrieiga, tikrintiSavininka } from '../bendra/prieiga';
 import { Naudotojas, PrisijungesNaudotojas, Role } from '../bendra/teises';
 import { Sprendimas, SPRENDIMO_BUSENA, Studentas, Uzduotis } from '../modeliai';
 import { ElPastoSasaja } from '../sasajos/el-pasto.sasaja';
+import { PazangosValdiklis } from './pazangos.valdiklis';
 
 const SPRENDIMO_PLETINIAI = ['.pdf', '.docx', '.zip', '.txt', '.md', '.py', '.js', '.ts', '.java', '.c', '.cpp', '.cs', '.html', '.css', '.sql', '.png', '.jpg'];
 
@@ -40,7 +42,7 @@ function sprendimoBusena(pateikimoData: Date, uzdarymoData: string): number {
 
 @Controller()
 export class UzduociuValdiklis {
-  constructor(private db: DataSource, private elPastas: ElPastoSasaja) {}
+  constructor(private db: DataSource, private pazanga: PazangosValdiklis, private elPastas: ElPastoSasaja) {}
 
   // PA „Sukurti užduotį“
   @Post('uzsiemimai/:id/uzduotys')
@@ -53,6 +55,7 @@ export class UzduociuValdiklis {
     if (duomenys.uzdarymo_data < siandien()) throw new BadRequestException('Terminas turi būti ateityje');
     if (duomenys.uzdarymo_data < duomenys.atidarymo_data) throw new BadRequestException('Terminas negali būti ankstesnis už atidarymo datą');
     const uzduotis = await this.db.getRepository(Uzduotis).save({ ...duomenys, fk_uzsiemimas: id });
+    await this.pazanga.perskaiciuotiKursui(fk_kursas);
     return { id_uzduotis: uzduotis.id_uzduotis, pranesimas: 'Užduotis sėkmingai sukurta' };
   }
 
@@ -104,6 +107,7 @@ export class UzduociuValdiklis {
     const sprendimuSkaicius = await this.db.getRepository(Sprendimas).countBy({ fk_uzduotis: id });
     if (sprendimuSkaicius > 0) throw new ConflictException(`Užduoties šalinti negalima – pateikta sprendimų: ${sprendimuSkaicius}`);
     await this.db.getRepository(Uzduotis).delete({ id_uzduotis: id });
+    await this.pazanga.perskaiciuotiKursui(fk_kursas);
     return { pranesimas: 'Užduotis pašalinta' };
   }
 
@@ -137,6 +141,9 @@ export class UzduociuValdiklis {
     sprendimas.failas = failas ? issaugotiFaila(failas, SPRENDIMO_PLETINIAI) : esamas?.failas ?? null;
     sprendimas.busena = sprendimoBusena(dabar, uzduotis.uzdarymo_data);
     await this.db.getRepository(Sprendimas).save(sprendimas);
+
+    // XP už pirmą pateikimą, baigtus užsiėmimus ir kasdienį mokymąsi skiria Pažangos valdiklis
+    await this.pazanga.atnaujintiPazanga(as.id, fk_kursas, esamas ? 0 : XP.UZ_UZDUOTI);
 
     const veluoja = sprendimas.busena === SPRENDIMO_BUSENA.VELUOJAMA;
     return { pranesimas: veluoja ? 'Sprendimas pateiktas po termino (vėluojama)' : 'Sprendimas pateiktas' };

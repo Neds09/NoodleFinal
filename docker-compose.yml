@@ -1,0 +1,52 @@
+# Sistemos paleidimas Docker: docker compose up --build
+#  - sistema (NestJS serveris + React sąsaja): http://localhost:3000
+#  - PostgreSQL duomenų bazė (prievadas 5432)
+#  - Mailpit – testinis el. pašto serveris; visi sistemos laiškai matomi http://localhost:8025
+# Demonstraciniai duomenys: docker compose exec sistema node dist/pradiniai-duomenys.js
+services:
+  duomenu-baze:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: noodle
+    ports:
+      - "5432:5432"
+    volumes:
+      - noodle-duomenys:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+
+  el-pastas:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # laiškų peržiūra naršyklėje
+
+  sistema:
+    build: .
+    depends_on:
+      duomenu-baze:
+        condition: service_healthy
+    environment:
+      DB_HOST: duomenu-baze
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: noodle
+      JWT_SECRET: pakeiskite-si-rakta
+      SMTP_HOST: el-pastas
+      SMTP_PORT: 1025
+      PUBLIC_URL: http://localhost:3000
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      UPLOAD_DIR: /app/ikelti-failai
+    ports:
+      - "3000:3000"
+    volumes:
+      - noodle-failai:/app/ikelti-failai
+
+volumes:
+  noodle-duomenys:
+  noodle-failai:
